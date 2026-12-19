@@ -112,7 +112,7 @@
           <h3>Official Membership Application Form</h3>
           <p>Fields correspond directly to the Space Tourism Society Africa Secretariat registration schedule.</p>
 
-          <form id="stsa-membership-form">
+          <form id="stsa-membership-form" data-api-url="https://qfpbphsaskhpcwyepugm.supabase.co/functions/v1/submit-membership">
             <div style="position:absolute;left:-9999px;" aria-hidden="true">
               <label for="website-check-member">Leave this field blank</label>
               <input type="text" id="website-check-member" name="website_check" tabindex="-1" autocomplete="off">
@@ -204,14 +204,14 @@
             </div>
 
             <div class="form-actions">
-              <button class="btn btn-primary" type="submit">Generate Official Application</button>
+              <button class="btn btn-primary" type="submit">Submit Membership Application</button>
             </div>
             <p class="form-note">Works seamlessly on static hosting (GitHub Pages) with zero third-party trackers.</p>
           </form>
 
           <div class="form-status" id="form-status" role="status" aria-live="polite" hidden>
-            <h4>Application Packet Ready (<span id="application-ref"></span>)</h4>
-            <p>Send your formatted application packet directly to the Regional Secretariat (<strong>stsregionalpresident@carnasrda.com</strong>) or download a receipt copy below.</p>
+            <h4>Application Submitted (<span id="application-ref"></span>)</h4>
+            <p>Your application has been securely recorded. The Regional Secretariat will review it and contact you by email.</p>
             <div class="status-actions">
               <a class="btn btn-primary" id="open-mailto-btn" href="mailto:stsregionalpresident@carnasrda.com">Send via Email Client</a>
               <button class="btn btn-secondary" type="button" id="copy-application-btn">Copy Text</button>

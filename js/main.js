@@ -101,12 +101,13 @@
     });
   }
 
-  // Static-host-friendly Membership & Chapter Application handler
+  // Supabase-backed Membership & Chapter Application handler
   const form = document.getElementById("stsa-membership-form");
   const statusBox = document.getElementById("form-status");
   const mailtoBtn = document.getElementById("open-mailto-btn");
   const copyBtn = document.getElementById("copy-application-btn");
   const downloadBtn = document.getElementById("download-application-btn");
+  const apiUrl = form ? form.dataset.apiUrl.trim() : "";
 
   let latestPacketText = "";
   let latestReferenceCode = "";
@@ -170,7 +171,57 @@
         statement: String(formData.get("statement") || "").trim()
       };
 
-      latestPacketText = buildPacket(payload);
+      if (!apiUrl) {
+        statusBox.hidden = false;
+        statusBox.querySelector("p").textContent = "The application service is not configured yet. Please contact the Regional Secretariat directly.";
+        return;
+      }
+
+      const submitButton = form.querySelector('button[type="submit"]');
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = "Submitting…";
+      }
+
+      fetch(apiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...payload, websiteCheck: "" })
+      })
+        .then(async function (response) {
+          const result = await response.json().catch(function () { return {}; });
+          if (!response.ok) throw new Error(result.error || "Submission failed");
+          latestReferenceCode = result.referenceCode;
+          latestPacketText = buildPacket(payload);
+          const subject = encodeURIComponent(
+            "STSA Membership Application [" + latestReferenceCode + "] - " + payload.fullName
+          );
+          const body = encodeURIComponent(latestPacketText);
+          if (mailtoBtn) {
+            mailtoBtn.setAttribute(
+              "href",
+              "mailto:stsregionalpresident@carnasrda.com?cc=spacemediatechnologies@yahoo.com&subject=" + subject + "&body=" + body
+            );
+          }
+          const refSpan = document.getElementById("application-ref");
+          if (refSpan) refSpan.textContent = latestReferenceCode;
+          statusBox.hidden = false;
+          statusBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        })
+        .catch(function (error) {
+          statusBox.hidden = false;
+          statusBox.querySelector("h4").textContent = "Submission could not be completed";
+          statusBox.querySelector("p").textContent = error.message || "The application service could not be reached.";
+          const statusActions = statusBox.querySelector(".status-actions");
+          if (statusActions) statusActions.hidden = true;
+          statusBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        })
+        .finally(function () {
+          if (submitButton) {
+            submitButton.disabled = false;
+            submitButton.textContent = "Submit Membership Application";
+          }
+        });
 
       const subject = encodeURIComponent(
         "STSA Membership Application [" + latestReferenceCode + "] - " + payload.fullName
@@ -191,8 +242,6 @@
         refSpan.textContent = latestReferenceCode;
       }
 
-      statusBox.hidden = false;
-      statusBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
   }
 
