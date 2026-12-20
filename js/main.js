@@ -108,6 +108,8 @@
   const copyBtn = document.getElementById("copy-application-btn");
   const downloadBtn = document.getElementById("download-application-btn");
   const apiUrl = form ? form.dataset.apiUrl.trim() : "";
+  let turnstileToken = "";
+  window.stsaTurnstileVerified = function (token) { turnstileToken = token; };
 
   let latestPacketText = "";
   let latestReferenceCode = "";
@@ -178,6 +180,9 @@
       }
 
       const submitButton = form.querySelector('button[type="submit"]');
+      if (!turnstileToken && window.turnstile && typeof window.turnstile.getResponse === "function") {
+        turnstileToken = turnstile.getResponse();
+      }
       if (submitButton) {
         submitButton.disabled = true;
         submitButton.textContent = "Submitting…";
@@ -186,7 +191,7 @@
       fetch(apiUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...payload, websiteCheck: "" })
+        body: JSON.stringify({ ...payload, websiteCheck: "", turnstileToken: turnstileToken })
       })
         .then(async function (response) {
           const result = await response.json().catch(function () { return {}; });
