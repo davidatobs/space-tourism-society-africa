@@ -111,17 +111,26 @@ Deno.serve(async (request) => {
     const resendKey = Deno.env.get("RESEND_API_KEY");
     const recipient = Deno.env.get("APPLICATION_NOTIFICATION_EMAIL") ?? "stsregionalpresident@carnasrda.com";
     if (resendKey) {
-      await fetch("https://api.resend.com/emails", {
+      const resendHeaders = { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" };
+      const sendEmail = (payload: Record<string, unknown>) => fetch("https://api.resend.com/emails", {
         method: "POST",
-        headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
+        headers: resendHeaders,
+        body: JSON.stringify(payload)
+      });
+      await sendEmail({
           from: Deno.env.get("EMAIL_FROM") ?? "STSA Applications <onboarding@resend.dev>",
           to: [recipient],
           reply_to: data.email,
           subject: `New STSA membership application ${referenceCode}`,
           text: `${referenceCode}\n\n${data.title} ${data.fullName}\n${data.email}\n${data.phone}\n${data.country}\n${data.institution}\n${data.qualification}\n${data.position}\n${data.interest}\n\n${data.statement}`
-        })
       });
+      const welcomeResult = await sendEmail({
+        from: Deno.env.get("EMAIL_FROM") ?? "STSA Applications <onboarding@resend.dev>",
+        to: [data.email],
+        subject: "Welcome to Space Tourism Society Africa",
+        text: `Dear ${data.title} ${data.fullName},\n\nWelcome to Space Tourism Society Africa. Your application has been received successfully, and you are now welcomed as a probationary member while the Secretariat completes its review.\n\nApplication reference: ${referenceCode}\n\nPlease join the STSA WhatsApp community here:\nhttps://chat.whatsapp.com/Ir6UIgoTuJTA9ZNW6wr0z8?mode=ac_t\n\nWe look forward to having you with us.\n\nSpace Tourism Society Africa Secretariat`
+      });
+      if (!welcomeResult.ok) console.error("Welcome email failed:", await welcomeResult.text());
     }
     return json({ referenceCode });
   } catch (error) {
